@@ -42,11 +42,11 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\sosna.ico
-CloseApplications=no
-RestartApplications=no
+CloseApplications=yes
+RestartApplications=yes
 
 [Languages]
-Name: "russian"; MessagesFile: "compiler:Default.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Files]
 ; Код приложения

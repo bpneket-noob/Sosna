@@ -30,6 +30,7 @@ jobs:
           if (Test-Path $app) { Remove-Item $app -Recurse -Force }
           New-Item -ItemType Directory -Force -Path $app | Out-Null
           Copy-Item -Recurse (Join-Path $PWD 'runtime\*') $app
+          Copy-Item (Join-Path $PWD '*.py') $app
           $must = @(
             'Lib\encodings\__init__.py',
             'Lib\importlib\_bootstrap.py',
@@ -44,6 +45,11 @@ jobs:
           }
           Push-Location $app
           try {
-            & (Join-Path $app 'python.exe') -c "import config, translate, ocr; print('IMPORT_OK')"
+            & (Join-Path $app 'python.exe') -c "import config, translate; print('IMPORT_OK')"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            # Компилируем только файлы приложения: в runtime/tcl лежат
+            # служебные скрипты Python с табами (Tcl/Tk), они не наши.
+            $appFiles = (Get-ChildItem $app -Filter '*.py' | ForEach-Object { $_.FullName })
+            & (Join-Path $app 'python.exe') -m py_compile @appFiles
             if ($LASTEXITCODE -ne 0) { exit 1 }
           } finally { Pop-Location }

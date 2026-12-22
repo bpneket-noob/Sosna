@@ -23,6 +23,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
+# На CI консоль charmap — Python должен писать в UTF-8, иначе кириллица
+# из сообщений updater роняет сборку (UnicodeEncodeError).
+$env:PYTHONIOENCODING = 'utf-8'
 $repo = Split-Path -Parent $PSScriptRoot
 $runtime = Join-Path $repo 'runtime'
 $models = Join-Path $repo 'models'
@@ -42,7 +46,11 @@ if (-not $SkipModels) {
     if (-not (Test-Path $py)) { throw "Нет $py — рантайм собран неверно" }
     Push-Location $repo
     try {
-        & $py -c "import updater; print(updater.update()[0])"
+        # updater отдаёт русское сообщение — печатаем только ASCII,
+        # иначе Python упадёт с UnicodeEncodeError на консоли CI
+        # (там кодовая страница charmap, а не UTF-8).
+        $env:PYTHONIOENCODING = 'utf-8'
+        & $py -c "import updater; updater.update(); print('MODELS_OK')"
         if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать базы переводов' }
     } finally { Pop-Location }
 

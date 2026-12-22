@@ -40,6 +40,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
+# На CI консоль charmap — заставляем Python писать в UTF-8.
+$env:PYTHONIOENCODING = 'utf-8'
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not $OutDir) { $OutDir = Join-Path $repo 'runtime' }
 $OutDir = [IO.Path]::GetFullPath($OutDir)

@@ -170,21 +170,33 @@ Copy-Tree $target (Join-Path $OutDir 'Lib\site-packages') @('__pycache__') @('*.
 Write-Step 'Проверяю, что не пропало ни одного файла'
 $skipDirs = @('Doc', 'Tools', '__pycache__', 'ensurepip', 'turtledemo', 'idlelib')
 
-function Get-RelativeFiles($root) {
-    $prefix = $root.TrimEnd('\') + '\'
-    Get-ChildItem $root -Recurse -File | Where-Object {
-        $rel = $_.FullName.Substring($prefix.Length) -replace '/', '\'
-        foreach ($d in $skipDirs) {
-            if ($rel -match ('(^|\\)' + [regex]::Escape($d) + '\\')) { return $false }
+function Get-TreeFiles([string]$root) {
+    # Обходим дерево сами: Get-ChildItem возвращает FullName в длинной форме
+    # (C:\Users\runneradmin\...), а $root может быть в короткой (C:\Users\RUNNER~1\...),
+    # и вычитание префикса тогда даёт мусор. Свои относительные пути всегда верны.
+    $result = New-Object System.Collections.Generic.List[string]
+    $stack = New-Object System.Collections.Stack
+    $stack.Push(@($root, ''))
+    while ($stack.Count -gt 0) {
+        $item = $stack.Pop()
+        $dir = $item[0]
+        $rel = $item[1]
+        foreach ($file in [IO.Directory]::EnumerateFiles($dir)) {
+            $name = [IO.Path]::GetFileName($file)
+            if ([IO.Path]::GetExtension($name) -eq '.pyc') { continue }
+            if ($rel) { $result.Add("$rel\$name") } else { $result.Add($name) }
         }
-        if ($rel -like 'Lib\site-packages\*') { return $false }
-        if ($_.Extension -eq '.pyc') { return $false }
-        return $true
-    } | ForEach-Object { $_.FullName.Substring($prefix.Length) -replace '/', '\' }
+        foreach ($sub in [IO.Directory]::EnumerateDirectories($dir)) {
+            $name = [IO.Path]::GetFileName($sub)
+            if ($skipDirs -contains $name) { continue }
+            if ($rel) { $stack.Push(@($sub, "$rel\$name")) } else { $stack.Push(@($sub, $name)) }
+        }
+    }
+    return $result
 }
 
-$expected = Get-RelativeFiles $pyDir
-$actual = Get-RelativeFiles $OutDir
+$expected = Get-TreeFiles $pyDir | Where-Object { $_ -notlike 'Lib\site-packages\*' }
+$actual = Get-TreeFiles $OutDir | Where-Object { $_ -notlike 'Lib\site-packages\*' }
 $missing = Compare-Object -ReferenceObject $expected -DifferenceObject $actual |
     Where-Object { $_.SideIndicator -eq '<=' } |
     ForEach-Object { $_.InputObject }

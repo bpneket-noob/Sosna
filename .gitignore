@@ -1,4 +1,5 @@
 # встроенный Python и модели — большие бинарные каталоги
+# (собираются tools\build_runtime.ps1 и tools\build_installer.ps1)
 runtime/
 models/
 
@@ -18,10 +19,7 @@ glossary.json.bak
 # деинсталлятор Inno Setup и тестовые файлы
 unins000.*
 unins000.dat
-_*.py
-_*.png
-_*.txt
-_*.json
 
-# временные каталоги установщика
+# временные каталоги установщика и собранный установщик
 *.tmp/
+dist/

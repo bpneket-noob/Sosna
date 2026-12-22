@@ -1,0 +1,55 @@
+name: Сборка установщика
+
+# Тег v1.3.11 -> релиз с установщиком на странице Releases.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Версия установщика (например 1.3.11)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inno Setup 6
+        run: choco install innosetup --no-progress -y
+
+      - name: Кэш (Python-установщик и базы переводов)
+        uses: actions/cache@v4
+        with:
+          path: |
+            models
+            ~/AppData/Local/Temp/sosna-build
+          key: sosna-${{ hashFiles('requirements.txt') }}-${{ hashFiles('config.py') }}
+
+      - name: Рантайм, базы и установщик
+        shell: pwsh
+        run: |
+          $version = '${{ github.event.inputs.version }}'
+          if (-not $version) { $version = '${{ github.ref_name }}' -replace '^v', '' }
+          if (-not $version) { $version = '1.3.10' }
+          ./tools/build_installer.ps1 -Version $version
+
+      - name: Отчёт о размере
+        shell: pwsh
+        run: |
+          Get-ChildItem dist -Filter '*.exe' |
+            ForEach-Object { "{0} — {1:N0} МБ" -f $_.Name, ($_.Length / 1MB) }
+
+      - name: Релиз
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Sosna-Setup-*.exe
+          generate_release_notes: true

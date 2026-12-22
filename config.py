@@ -11,7 +11,7 @@ import os
 import shutil
 import threading
 
-APP_VERSION = "1.3.10"
+APP_VERSION = "1.3.11"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Пользовательские данные — в %APPDATA% (переживают переустановку)

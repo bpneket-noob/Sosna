@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  [![GitHub release](https://img.shields.io/badge/версия-1.3.10-green)](https://example.com)
+  [![GitHub release](https://img.shields.io/badge/версия-1.3.11-green)](https://github.com/bpneket-noob/Sosna/releases/latest)
   
-  [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-blue)](https://example.com)
+  [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-blue)](https://github.com/bpneket-noob/Sosna#установка)
   
-  [![Offline first](https://img.shields.io/badge/офлайн-100%25-brightgreen)](https://example.com)
+  [![Offline first](https://img.shields.io/badge/офлайн-100%25-brightgreen)](https://github.com/bpneket-noob/Sosna#зачем)
 </p>
 
 ---
@@ -54,7 +54,7 @@ NLLB-200 (Meta) и Opus-MT через [CTranslate2] прямо на процес
 
 ## Установка
 
-1. Скачай **[Sosna-Setup-1.3.10.exe](https://github.com/bpneket-noob/Sosna/releases/latest)** со страницы Releases
+1. Скачай **[Sosna-Setup-1.3.11.exe](https://github.com/bpneket-noob/Sosna/releases/latest)** со страницы Releases
 2. Запусти — права администратора не нужны, установка в профиль пользователя
 3. Сосна сама появится в трее 🌲 и добавится в автозапуск
 
@@ -62,6 +62,50 @@ NLLB-200 (Meta) и Opus-MT через [CTranslate2] прямо на процес
 > для сборки без платной подписи: «Подробнее» → «Выполнить в любом случае».
 
 **Требования:** Windows 10/11 x64, ~3.5 ГБ на диске, 4+ ГБ ОЗУ (для NLLB-1.3B лучше 8+).
+
+> Python устанавливать не нужно: в установщик входит собственный
+> Python 3.12 со всеми зависимостями и всеми тремя базами переводов.
+
+## Сборка из исходников
+
+Нужна только **Windows 10/11 x64** и PowerShell — всё остальное скрипты
+соберут сами (Python скачается с python.org, Inno Setup поставится сам).
+
+```powershell
+git clone https://github.com/bpneket-noob/Sosna
+cd Sosna
+
+# только встроенный Python (≈270 МБ) + проверка целостности
+powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1
+
+# полный установщик: рантайм + базы переводов (~2 ГБ) + Sosna-Setup-*.exe
+powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1
+```
+
+Готовый установщик появится в `dist\`. Чтобы не качать базы заново,
+соберу только рантайм и установщик:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 -SkipModels
+```
+
+Тег `v1.3.11` в GitHub Actions собирает установщик сам и выкладывает его
+в Releases.
+
+### Как это устроено в сборке
+
+| Шаг | Что делает |
+|---|---|
+| `tools\build_runtime.ps1` | качает Python 3.12.10 с python.org (сверяет SHA-256), ставит его, доустанавливает `requirements.txt`, вычищает байткод и **проверяет, что не пропало ни одного файла** + импортирует все модули |
+| `tools\build_installer.ps1` | качает базы переводов с HuggingFace, проверяет, что у каждой есть `config.json` и `model.bin`, запускает Inno Setup |
+| `installer_sosna_setup.iss` | сам установщик |
+| `.github/workflows/` | проверка сборки на PR и публикация релизов |
+
+> **Не пишите `_*.py` и `config.json` в `Excludes` установщика.**
+> Inno Setup применяет такие шаблоны к имени файла в любой папке.
+> В версии 1.3.10 из-за этого установщик вырезал `__init__.py` всех
+> пакетов (Python не запускался вообще) и `config.json` у моделей
+> (не грузилась ни одна база). Скрипт сборки теперь это проверяет.
 
 ## Горячие клавиши
 
